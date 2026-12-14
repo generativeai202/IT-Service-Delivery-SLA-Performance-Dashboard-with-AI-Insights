@@ -59,7 +59,7 @@ Three similar-looking SLA dips had three different causes:
 ---
 
 ## How it works
-
+![n8n Workflow SLA Weekly Insight](n8n_Workflow_SLA_Weekly_Insight.png)
 ```
 Google Sheets (Tickets, Capacity)
         |  formulas roll up to one row per week
