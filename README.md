@@ -4,7 +4,7 @@ A Power BI dashboard on top of a Google Sheets data layer, with an n8n workflow 
 
 > **Data note:** this is a personal project built on **synthetic data** (3,841 sample service desk tickets over 12 weeks, 14 Sep to 30 Nov 2026). The figures below demonstrate the design. They are not real service performance, and no business impact has been measured.
 
-[Add a screenshot of the dashboard here: `docs/dashboard.png`]
+![PowerBI Dashboard](PowerBI_Dashboard.png)
 [Add the walkthrough video link here]
 
 ---
