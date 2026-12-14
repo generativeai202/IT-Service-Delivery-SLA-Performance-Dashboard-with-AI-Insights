@@ -95,6 +95,8 @@ The thresholds are examples chosen to fit this dataset. A real team would set th
 
 ## Repository contents
 ..
+
+```
 ├── README.md
 ├── .gitattributes
 ├── ITSM_SLA_Dashboard.pbix
@@ -103,17 +105,13 @@ The thresholds are examples chosen to fit this dataset. A real team would set th
 ├── SLA_Weekly_Insight.json
 ├── Tickets_sample.csv                  (Synthetic)
 └── n8n_workflow_SLA_Weekly_Insight.png
-```
 
-
----
 
 
 ## Data model and key DAX
 
 Tables: `Tickets`, `Capacity`, `weekly_Summary`, `AI_Insights`, plus `DimDate` and `DimWeek` (one row per Monday, used to filter the weekly tables together) and a `_Measures` table.
 
-```
 Total Tickets = COUNTROWS(Tickets)
 
 SLA Met = CALCULATE(COUNTROWS(Tickets), Tickets[SLA_Met] = "Yes")
