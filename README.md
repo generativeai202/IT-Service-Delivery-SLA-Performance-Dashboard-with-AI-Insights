@@ -96,21 +96,15 @@ The thresholds are examples chosen to fit this dataset. A real team would set th
 ## Repository contents
 
 ```
-.
+..
 ├── README.md
-├── powerbi/
-│   └── ITSM_SLA_Dashboard.pbix
-├── n8n/
-│   └── sla_weekly_insight.json
-├── data/
-│   └── Tickets_sample.csv          (synthetic)
-└── docs/
-    ├── dashboard.png
-    ├── workflow_diagram.png
-    └── dax_reference.md
-```
-
-[Adjust this tree to match what you upload.]
+├── .gitattributes
+├── ITSM_SLA_Dashboard.pbix
+├── PowerBI_Dashboard.png
+├── DAX_formulas.pdf
+├── SLA_Weekly_Insight.json
+├── Tickets_sample.csv                  (Synthetic)
+└── n8n_workflow_SLA_Weekly_Insight.png
 
 ---
 
