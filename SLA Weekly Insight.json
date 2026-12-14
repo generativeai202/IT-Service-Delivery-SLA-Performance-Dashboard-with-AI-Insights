@@ -1,0 +1,285 @@
+{
+  "name": "SLA Weekly Insight",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "0779388f-a1d4-4ae9-bc61-0a5904bf49e9",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "12uUVRA63VJnrCmAF4boc6X4DbNSoIkMG_Pfi4XwisBE",
+          "mode": "list",
+          "cachedResultName": "ITSM_SLA_Dashboard_Data ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12uUVRA63VJnrCmAF4boc6X4DbNSoIkMG_Pfi4XwisBE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1191176204,
+          "mode": "list",
+          "cachedResultName": "Weekly_Summary",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12uUVRA63VJnrCmAF4boc6X4DbNSoIkMG_Pfi4XwisBE/edit#gid=1191176204"
+        },
+        "options": {}
+      },
+      "id": "3a266556-f59d-41d8-a2cc-70376b0a1897",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "8qM4reHXIgd8VEW0",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const MODEL = 'openai/gpt-oss-120b'; // replaces llama-3.3-70b-versatile, retired by Groq on 2026-08-16\n\nconst rows = $input.all().map(i => i.json);\nconst num = v => (v === '' || v === null || v === undefined) ? null : Number(v);\nconst pct = v => v === null ? 'n/a' : (v * 100).toFixed(1) + '%';\n\n// typical staffing = median of available agents across all weeks\nconst sorted = rows.map(r => num(r['Available_Agents'])).filter(v => v !== null).sort((a, b) => a - b);\nconst mid = Math.floor(sorted.length / 2);\nconst median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;\n\nconst out = [];\n\nrows.forEach((r, i) => {\n  const week = String(r['Week_Start']).slice(0, 10);\n  const sla = num(r['SLA_Compliance_%']);\n  const wow = num(r['WoW_Volume_Change_%']);\n  const share = num(r['Top_Vendor_Breach_Share_%']);\n  const agents = num(r['Available_Agents']);\n\n  // the rules (thresholds are examples: change them to your own standards)\n  const fired = [];\n  if (sla !== null && sla < 0.90) fired.push(`SLA dip: ${pct(sla)} (below 90%)`);\n  if (wow !== null && wow >= 0.30) fired.push(`Volume spike: ${r['Total_Tickets']} tickets, ${(wow * 100).toFixed(0)}% above the prior week`);\n  if (share !== null && share >= 0.50) fired.push(`Vendor concentration: ${r['Top_Vendor_By_Breach']} caused ${(share * 100).toFixed(0)}% of breaches`);\n  if (agents !== null && agents <= 0.85 * median) fired.push(`Capacity gap: ${agents} available agents vs typical ${median}`);\n\n  const isLatest = i === rows.length - 1;\n  if (fired.length === 0 && !isLatest) return; // skip quiet weeks\n\n  const prev = i > 0 ? rows[i - 1] : null;\n  const facts = {\n    week_start: week,\n    total_tickets: num(r['Total_Tickets']),\n    prior_week_tickets: prev ? num(prev['Total_Tickets']) : null,\n    sla_compliance: pct(sla),\n    p1_p2_compliance: pct(num(r['P1_P2_Compliance_%'])),\n    breaches: num(r['Breaches']),\n    top_vendor_by_breaches: r['Top_Vendor_By_Breach'],\n    top_vendor_share_of_breaches: pct(share),\n    available_agents: agents,\n    typical_available_agents: median,\n    avg_resolution_hrs: num(r['Avg_Resolution_Hrs']),\n    open_backlog: num(r['Open_Backlog']),\n    avg_csat: num(r['Avg_CSAT'])\n  };\n\n  const system = 'You are an analyst for an IT service desk. Use only the numbers provided and do not invent any. ' +\n    'Name the most likely cause as volume, vendor or capacity, based on the rules that fired. ' +\n    'If no rule fired, or the numbers do not support a cause, say the cause is unclear. ' +\n    'Write 2 to 3 plain sentences for a service desk lead. Do not use markdown or bold. Use cautious wording such as \"likely\" and do not claim proof.';\n\n  const user = 'Rules that fired this week: ' + (fired.length ? fired.join('; ') : 'none') +\n    '\\nWeekly metrics: ' + JSON.stringify(facts);\n\n  out.push({\n    json: {\n      Week_Start: week,\n      Rule_Fired: fired.length ? fired.join('; ') : 'none',\n      body: {\n        model: MODEL,\n        temperature: 0.2,\n        max_tokens: 800,\n        reasoning_effort: 'low',\n        messages: [\n          { role: 'system', content: system },\n          { role: 'user', content: user }\n        ]\n      }\n    }\n  });\n});\n\nreturn out;"
+      },
+      "id": "3a3d88bb-b7ad-433a-8bf7-1b86f278ba57",
+      "name": "Build Prompts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        }
+      },
+      "id": "e598be50-ada2-46e3-890f-27a45b752ad1",
+      "name": "Groq",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "9XH57VJ5X7Q5It8s",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        304,
+        256
+      ],
+      "id": "b899f092-353d-49e0-900c-2a2608e7dc57",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "12uUVRA63VJnrCmAF4boc6X4DbNSoIkMG_Pfi4XwisBE",
+          "mode": "list",
+          "cachedResultName": "ITSM_SLA_Dashboard_Data ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12uUVRA63VJnrCmAF4boc6X4DbNSoIkMG_Pfi4XwisBE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1327444444,
+          "mode": "list",
+          "cachedResultName": "AI_Insights",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12uUVRA63VJnrCmAF4boc6X4DbNSoIkMG_Pfi4XwisBE/edit#gid=1327444444"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Week_Start": "={{ $('Build Prompts').item.json.Week_Start }}",
+            "Narrative": "={{ $json.choices[0].message.content.replace(/\\*\\*/g, '') }}",
+            "Generated_At": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+            "Rule_Fired": "={{ $('Build Prompts').item.json.Rule_Fired }}"
+          },
+          "matchingColumns": [
+            "Week_Start"
+          ],
+          "schema": [
+            {
+              "id": "Week_Start",
+              "displayName": "Week_Start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Narrative",
+              "displayName": "Narrative",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Generated_At",
+              "displayName": "Generated_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Rule_Fired",
+              "displayName": "Rule_Fired",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "042131f2-07f3-4004-9916-4f9e80503c32",
+      "name": "Sheets AI_Insights",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "8qM4reHXIgd8VEW0",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Build Prompts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompts": {
+      "main": [
+        [
+          {
+            "node": "Groq",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq": {
+      "main": [
+        [
+          {
+            "node": "Sheets AI_Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets AI_Insights": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "e05335b2-180e-4e36-a401-c814b14d29d0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "961548e0306c48c2c0b5d8ba4ba8a866659d1677322d8baeec0b3220075e8b7d"
+  },
+  "nodeGroups": [],
+  "id": "JdcXokbrm3mvyx3N",
+  "tags": []
+}
