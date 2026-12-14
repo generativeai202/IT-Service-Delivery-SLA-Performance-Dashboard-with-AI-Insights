@@ -108,6 +108,7 @@ The thresholds are examples chosen to fit this dataset. A real team would set th
 
 ---
 
+
 ## Data model and key DAX
 
 Tables: `Tickets`, `Capacity`, `weekly_Summary`, `AI_Insights`, plus `DimDate` and `DimWeek` (one row per Monday, used to filter the weekly tables together) and a `_Measures` table.
