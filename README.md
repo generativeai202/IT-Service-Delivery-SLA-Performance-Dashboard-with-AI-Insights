@@ -73,7 +73,7 @@ Three similar-looking SLA dips had three different causes:
 
 ## How it works
 ![n8n Workflow SLA Weekly Insight](n8n_Workflow_SLA_Weekly_Insight.png)
-```
+
 Google Sheets (Tickets, Capacity)
         |  formulas roll up to one row per week
 Weekly_Summary
@@ -85,7 +85,7 @@ Groq (HTTP request): writes a 2 to 3 sentence explanation
 AI_Insights (Google Sheets): narrative + time + Rule_Fired
         |
 Power BI: KPI cards, three charts, Strategic Insights table
-```
+
 
 ### The rules (run before the AI, not by the AI)
 
