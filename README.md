@@ -6,7 +6,9 @@ A Power BI dashboard on top of a Google Sheets data layer, with an n8n workflow 
 
 ![PowerBI Dashboard](PowerBI_Dashboard.png)
 
-Workflow & Dashboard Video 
+
+
+
 
 
 
